@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FastFood ERP - Sistema de Gestión Integral</title>
+    <!-- Tailwind CSS para diseño responsivo y moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter para máxima legibilidad -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                            700: '#b45309',
+                            900: '#78350f',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+
+        /* Estilos exclusivos para impresión de la hoja de conteo diario */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-area, #printable-area * {
+                visibility: visible;
+            }
+            #printable-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0 !important;
+                padding: 10mm !important;
+                background: white !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            @page {
+                size: auto;
+                margin: 5mm;
+            }
+        }
+
+        /* Scrollbar sutil */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row antialiased selection:bg-amber-200 selection:text-amber-900">
+
+    <!-- Contenedor de Notificaciones Toast (Reemplaza alert()) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+    <!-- Barra Lateral de Navegación (Desktop) / Barra Superior (Mobile) -->
+    <aside class="bg-slate-900 text-white w-full md:w-64 lg:w-72 flex-shrink-0 flex flex-col justify-between no-print shadow-xl z-20">
+        <div>
+            <!-- Brand Header -->
+            <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="bg-amber-500 text-slate-950 p-2.5 rounded-xl shadow-lg shadow-amber-500/20">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M4 14h16a1 1 0 011 1v2a3 3 0 01-3 3H6a3 3 0 01-3-3v-2a1 1 0 011-1zM5 10a7 7 0 0114 0"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-base tracking-tight leading-tight" id="sidebar-business-name">Burger & Grill Pro</h1>
+                        <span class="text-xs text-amber-400 font-medium">Gestión & Costos 30%</span>
+                    </div>
+                </div>
+                <!-- Botón menú móvil -->
+                <button id="mobile-menu-btn" onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg text-slate-300 hover:bg-slate-800">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Navegación -->
+            <nav id="main-nav" class="hidden md:flex flex-col p-3 gap-1.5">
+                <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-amber-500 text-slate-950 shadow-md">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    Resumen & Finanzas
+                </button>
+
+                <button onclick="switchTab('stock')" data-tab="stock" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                    Stock y Mercancía
+                </button>
+
+                <button onclick="switchTab('menu')" data-tab="menu" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+                    Menú y Escandallo (30%)
+                </button>
+
+                <button onclick="switchTab('sales')" data-tab="sales" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Registrar Ventas del Día
+                </button>
+
+                <button onclick="switchTab('print')" data-tab="print" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    Hoja Imprimible (Tachar)
+                </button>
+            </nav>
+        </div>
+
+        <!-- Configuración Rápida en Sidebar -->
+        <div class="hidden md:block p-4 m-3 bg-slate-800/70 rounded-2xl border border-slate-700/60">
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Parámetros Financieros</p>
+            <div class="space-y-2 text-xs">
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-300">Margen Menú:</span>
+                    <span class="font-bold text-amber-400">30.0% Fijo</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <label for="petty-cash-input" class="text-slate-300">% Caja Chica (s/ Utilidad):</label>
+                    <div class="flex items-center gap-1">
+                        <input id="petty-cash-input" type="number" min="0" max="50" value="15" onchange="updatePettyCashPercent(this.value)" class="w-12 bg-slate-900 border border-slate-600 rounded px-1.5 py-0.5 text-right text-white font-semibold focus:outline-none focus:border-amber-500">
+                        <span class="text-slate-400">%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+        <!-- Barra Superior Contextual -->
+        <header class="bg-white border-b border-slate-200 px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-10 no-print">
+            <div>
+                <h2 id="page-title" class="text-xl sm:text-2xl font-bold text-slate-900">Resumen Semanal y División de Capital</h2>
+                <p id="page-subtitle" class="text-xs sm:text-sm text-slate-500">Control financiero integrado con inventario físico restante y flujo de caja</p>
+            </div>
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="switchTab('print')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    <span class="hidden sm:inline">Hoja de Conteo</span>
+                </button>
+                <button onclick="switchTab('sales')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-sm transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                    <span>Registrar Ventas</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Vistas Dinámicas -->
+        <div id="app-content" class="p-4 sm:p-8 max-w-7xl w-full mx-auto flex-1">
+            <!-- El contenido de cada pestaña se renderiza dinámicamente aquí -->
+        </div>
+    </main>
+
+    <!-- Modal Reutilizable para Formularios (Stock / Menú / Confirmación) -->
+    <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden items-center justify-center p-4 no-print">
+        <div id="modal-box" class="bg-white rounded-2xl shadow-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-slate-200 transform transition-all">
+            <!-- Contenido dinámico del modal -->
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * ARQUITECTURA DE DATOS Y LÓGICA DE NEGOCIO (INGENIERÍA DE SOFTWARE)
+         * ============================================================================
+         * 1. Modelo de Stock (Insumos): Precio por paquete / presentación -> Costo Unitario.
+         * 2. Modelo de Menú (Escandallo): Suma de costos de insumos -> Costo Unitario Producto.
+         *    Fórmula Margen de Ganancia del 30%:
+         *    Precio Venta = Costo Unitario / (1 - 0.30) -> Garantiza que el 30% del precio
+         *    cobrado al cliente sea utilidad bruta real sobre la venta.
+         * 3. Modelo Financiero Semanal:
+         *    - Ingresos Totales: Suma de ventas de la semana.
+         *    - Capital de Reposición (Costo de Ventas): Dinero que debe reservarse para
+         *      recomprar la mercancía consumida.
+         *    - Valor del Stock Restante en Inventario: Capital físico que quedó en almacén.
+         *    - Caja Chica: Porcentaje configurable apartado de la utilidad bruta para gastos
+         *      operativos menores (servilletas, hielo, gas, limpieza).
+         *    - Ganancia Neta Libre: Utilidad real disponible para el dueño.
+         */
+
+        // Estado inicial con datos realistas de un negocio de comida rápida
+        const state = {
+            activeTab: 'dashboard',
+            businessName: 'Burger & Grill Express',
+            currency: '$',
+            targetMarginPercent: 30, // 30% de margen de ganancia requerido
+            pettyCashPercent: 15,    // 15% de la utilidad bruta destinado a Caja Chica
+            ingredients: [
+                { id: 'ing-1', name: 'Pan de Hamburguesa Brioche', unit: 'und', packageQty: 8, packagePrice: 2.40, currentStock: 42, minStock: 16 },
+                { id: 'ing-2', name: 'Carne de Res Premium (150g)', unit: 'und', packageQty: 10, packagePrice: 8.50, currentStock: 35, minStock: 15 },
+                { id: 'ing-3', name: 'Queso Cheddar Rebanado', unit: 'lonja', packageQty: 20, packagePrice: 3.60, currentStock: 60, minStock: 20 },
+                { id: 'ing-4', name: 'Pan de Perro Caliente', unit: 'und', packageQty: 12, packagePrice: 2.16, currentStock: 48, minStock: 24 },
+                { id: 'ing-5', name: 'Salchicha Tipo Polaca', unit: 'und', packageQty: 10, packagePrice: 4.50, currentStock: 40, minStock: 20 },
+                { id: 'ing-6', name: 'Papas Pre-fritas Congeladas', unit: 'kg', packageQty: 2.5, packagePrice: 5.00, currentStock: 8.5, minStock: 3 },
+                { id: 'ing-7', name: 'Tocineta Ahumada', unit: 'kg', packageQty: 1, packagePrice: 9.00, currentStock: 2.2, minStock: 0.8 },
+                { id: 'ing-8', name: 'Combo Salsas + Vegetales (Porción)', unit: 'porción', packageQty: 30, packagePrice: 4.50, currentStock: 85, minStock: 25 },
+                { id: 'ing-9', name: 'Refresco Lata 355ml', unit: 'und', packageQty: 24, packagePrice: 12.00, currentStock: 54, minStock: 24 },
+                { id: 'ing-10', name: 'Empaque / Caja Cartón + Servilletas', unit: 'und', packageQty: 50, packagePrice: 6.00, currentStock: 110, minStock: 40 }
+            ],
+            menuItems: [
+                {
+                    id: 'prod-1',
+                    name: 'Hamburguesa Clásica Cheeseburger',
+                    category: 'Hamburguesas',
+                    recipe: [
+                        { ingredientId: 'ing-1', qty: 1 },
+                        { ingredientId: 'ing-2', qty: 1 },
+                        { ingredientId: 'ing-3', qty: 1 },
+                        { ingredientId: 'ing-8', qty: 1 },
+                        { ingredientId: 'ing-10', qty: 1 }
+                    ]
+                },
+                {
+                    id: 'prod-2',
+                    name: 'Hamburguesa Especial Bacon & Doble Queso',
+                    category: 'Hamburguesas',
+                    recipe: [
+                        { ingredientId: 'ing-1', qty: 1 },
+                        { ingredientId: 'ing-2', qty: 1 },
+                        { ingredientId: 'ing-3', qty: 2 },
+                        { ingredientId: 'ing-7', qty: 0.05 }, // 50 gramos
+                        { ingredientId: 'ing-8', qty: 1 },
+                        { ingredientId: 'ing-10', qty: 1 }
+                    ]
+                },
+                {
+                    id: 'prod-3',
+                    name: 'Perro Caliente Especial',
+                    category: 'Perros Calientes',
+                    recipe: [
+                        { ingredientId: 'ing-4', qty: 1 },
+                        { ingredientId: 'ing-5', qty: 1 },
+                        { ingredientId: 'ing-8', qty: 1 },
+                        { ingredientId: 'ing-10', qty: 1 }
+                    ]
+                },
+                {
+                    id: 'prod-4',
+                    name: 'Ración de Papas Fritas (250g)',
+                    category: 'Acompañantes',
+                    recipe: [
+                        { ingredientId: 'ing-6', qty: 0.25 },
+                        { ingredientId: 'ing-8', qty: 0.5 },
+                        { ingredientId: 'ing-10', qty: 1 }
+                    ]
+                },
+                {
+                    id: 'prod-5',
+                    name: 'Refresco Lata 355ml',
+                    category: 'Bebidas',
+                    recipe: [
+                        { ingredientId: 'ing-9', qty: 1 }
+                    ]
+                }
+            ],
+            // Registros de ventas de la semana actual
+            weeklySales: [
+                {
+                    id: 'sale-1',
+                    day: 'Lunes',
+                    date: '2026-11-30',
+                    notes: 'Turno tarde/noche normal',
+                    items: [
+                        { menuItemId: 'prod-1', qty: 14, unitCost: 1.60, sellingPrice: 2.29 },
+                        { menuItemId: 'prod-3', qty: 18, unitCost: 0.90, sellingPrice: 1.29 },
+                        { menuItemId: 'prod-4', qty: 10, unitCost: 0.70, sellingPrice: 1.00 },
+                        { menuItemId: 'prod-5', qty: 22, unitCost: 0.50, sellingPrice: 0.71 }
+                    ]
+                },
+                {
+                    id: 'sale-2',
+                    day: 'Martes',
+                    date: '2026-12-01',
+                    notes: 'Promoción parejas',
+                    items: [
+                        { menuItemId: 'prod-1', qty: 16, unitCost: 1.60, sellingPrice: 2.29 },
+                        { menuItemId: 'prod-2', qty: 9, unitCost: 2.23, sellingPrice: 3.19 },
+                        { menuItemId: 'prod-3', qty: 15, unitCost: 0.90, sellingPrice: 1.29 },
+                        { menuItemId: 'prod-4', qty: 14, unitCost: 0.70, sellingPrice: 1.00 },
+                        { menuItemId: 'prod-5', qty: 26, unitCost: 0.50, sellingPrice: 0.71 }
+                    ]
+                },
+                {
+                    id: 'sale-3',
+                    day: 'Miércoles',
+                    date: '2026-12-02',
+                    notes: 'Buen flujo nocturno',
+                    items: [
+                        { menuItemId: 'prod-1', qty: 19, unitCost: 1.60, sellingPrice: 2.29 },
+                        { menuItemId: 'prod-2', qty: 12, unitCost: 2.23, sellingPrice: 3.19 },
+                        { menuItemId: 'prod-3', qty: 20, unitCost: 0.90, sellingPrice: 1.29 },
+                        { menuItemId: 'prod-4', qty: 16, unitCost: 0.70, sellingPrice: 1.00 },
+                        { menuItemId: 'prod-5', qty: 30, unitCost: 0.50, sellingPrice: 0.71 }
+                    ]
+                }
+            ]
+        };
+
+        // ============================================================================
+        // FUNCIONES DE CÁLCULO FINANCIERO Y COSTEO
+        // ============================================================================
+
+        function formatCurrency(amount) {
+            return `${state.currency}${(Number(amount) || 0).toFixed(2)}`;
+        }
+
+        function getIngredientById(id) {
+            return state.ingredients.find(i => i.id === id);
+        }
+
+        function getMenuItemById(id) {
+            return state.menuItems.find(m => m.id === id);
+        }
+
+        /**
+         * Calcula el costo unitario de un insumo basado en su paquete de compra
+         */
+        function getIngredientUnitCost(ingredient) {
+            if (!ingredient || !ingredient.packageQty || ingredient.packageQty <= 0) return 0;
+            return ingredient.packagePrice / ingredient.packageQty;
+        }
+
+        /**
+         * Calcula el valor total de la mercancía que queda actualmente en el stock
+         */
+        function getRemainingStockValue() {
+            return state.ingredients.reduce((total, ing) => {
+                const unitCost = getIngredientUnitCost(ing);
+                return total + (ing.currentStock * unitCost);
+            }, 0);
+        }
+
+        /**
+         * Calcula el costo de producción y el precio de venta con 30% de margen de ganancia
+         */
+        function getMenuItemMetrics(menuItem) {
+            let unitCost = 0;
+            const breakdown = [];
+
+            menuItem.recipe.forEach(item => {
+                const ing = getIngredientById(item.ingredientId);
+                if (ing) {
+                    const ingUnitCost = getIngredientUnitCost(ing);
+                    const subtotal = ingUnitCost * item.qty;
+                    unitCost += subtotal;
+                    breakdown.push({
+                        ingredientId: ing.id,
+                        name: ing.name,
+                        unit: ing.unit,
+                        qty: item.qty,
+                        unitCost: ingUnitCost,
+                        subtotal: subtotal
+                    });
+                }
+            });
+
+            // Fórmula de Margen de Ganancia Bruta del 30%:
+            // Precio = Costo / (1 - 0.30) => El 30% del precio final es ganancia pura
+            const marginFactor = 1 - (state.targetMarginPercent / 100);
+            const sellingPrice = marginFactor > 0 ? (unitCost / marginFactor) : unitCost * 1.3;
+            const profitPerUnit = sellingPrice - unitCost;
+
+            return {
+                unitCost,
+                sellingPrice,
+                profitPerUnit,
+                breakdown
+            };
+        }
+
+        /**
+         * Calcula el cierre financiero de la semana dividiendo en:
+         * 1. Capital (Capital de Reposición de lo vendido + Valor del Stock que quedó en inventario)
+         * 2. Caja Chica
+         * 3. Ganancia Neta
+         */
+        function getWeeklyFinancials() {
+            let totalRevenue = 0;
+            let costOfGoodsSold = 0; // Capital líquido necesario para reponer lo vendido
+            let totalUnitsSold = 0;
+
+            state.weeklySales.forEach(record => {
+                record.items.forEach(sold => {
+                    totalRevenue += sold.qty * sold.sellingPrice;
+                    costOfGoodsSold += sold.qty * sold.unitCost;
+                    totalUnitsSold += sold.qty;
+                });
+            });
+
+            const remainingStockCapital = getRemainingStockValue(); // Capital en mercancía restante
+            const totalBusinessCapital = costOfGoodsSold + remainingStockCapital; // Patrimonio total (Efectivo reposición + Inventario físico)
+
+            const grossProfit = Math.max(0, totalRevenue - costOfGoodsSold);
+            const pettyCash = grossProfit * (state.pettyCashPercent / 100);
+            const netProfit = Math.max(0, grossProfit - pettyCash);
+
+            return {
+                totalRevenue,
+                costOfGoodsSold,
+                remainingStockCapital,
+                totalBusinessCapital,
+                grossProfit,
+                pettyCash,
+                netProfit,
+                totalUnitsSold
+            };
+        }
+
+        // ============================================================================
+        // SISTEMA DE NOTIFICACIONES Y MODALES (SIN ALERT/CONFIRM)
+        // ============================================================================
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                warning: 'bg-amber-500 text-slate-950 border-amber-400',
+                error: 'bg-rose-600 text-white border-rose-500',
+                info: 'bg-slate-800 text-white border-slate-700'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all duration-300 transform translate-y-0 opacity-100 ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function openModal(htmlContent) {
+            const backdrop = document.getElementById('modal-backdrop');
+            const box = document.getElementById('modal-box');
+            box.innerHTML = htmlContent;
+            backdrop.classList.remove('hidden');
+            backdrop.classList.add('flex');
+        }
+
+        function closeModal() {
+            const backdrop = document.getElementById('modal-backdrop');
+            backdrop.classList.add('hidden');
+            backdrop.classList.remove('flex');
+        }
+
+        // Cerrar modal al hacer clic fuera
+        document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+            if (e.target.id === 'modal-backdrop') closeModal();
+        });
+
+        // ============================================================================
+        // NAVEGACIÓN ENTRE VISTAS
+        // ============================================================================
+
+        function toggleMobileMenu() {
+            const nav = document.getElementById('main-nav');
+            nav.classList.toggle('hidden');
+            nav.classList.toggle('flex');
+        }
+
+        function updatePettyCashPercent(val) {
+            const num = Math.max(0, Math.min(80, Number(val) || 0));
+            state.pettyCashPercent = num;
+            showToast(`Caja chica ajustada al ${num}% de la utilidad bruta`, 'info');
+            renderCurrentView();
+        }
+
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+
+            // Actualizar estilos de botones de navegación
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all bg-amber-500 text-slate-950 shadow-md';
+                } else {
+                    btn.className = 'nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all';
+                }
+            });
+
+            // Cerrar menú móvil si está abierto
+            const nav = document.getElementById('main-nav');
+            if (window.innerWidth < 768 && !nav.classList.contains('hidden')) {
+                nav.classList.add('hidden');
+                nav.classList.remove('flex');
+            }
+
+            // Actualizar encabezados
+            const titles = {
+                dashboard: ['Resumen Semanal y División de Capital', 'Desglose financiero entre capital de trabajo (stock + reposición), caja chica y ganancia neta'],
+                stock: ['Stock y Mercancía', 'Control de inventario, precios por paquete, costos unitarios y valorización de almacén'],
+                menu: ['Menú y Escandallo (30% Margen)', 'Configura los insumos de cada producto para calcular su costo unitario y precio sugerido'],
+                sales: ['Registrar Ventas del Día', 'Transcribe los datos de tu hoja impresa para actualizar ingresos y descontar stock'],
+                print: ['Hoja Imprimible de Conteo Diario', 'Imprime esta plantilla para tachar a mano cada producto vendido durante la jornada']
+            };
+
+            document.getElementById('page-title').textContent = titles[tabName][0];
+            document.getElementById('page-subtitle').textContent = titles[tabName][1];
+
+            renderCurrentView();
+        }
+
+        function renderCurrentView() {
+            const container = document.getElementById('app-content');
+            switch (state.activeTab) {
+                case 'dashboard':
+                    container.innerHTML = renderDashboardView();
+                    break;
+                case 'stock':
+                    container.innerHTML = renderStockView();
+                    break;
+                case 'menu':
+                    container.innerHTML = renderMenuView();
+                    break;
+                case 'sales':
+                    container.innerHTML = renderSalesRegistrationView();
+                    break;
+                case 'print':
+                    container.innerHTML = renderPrintableSheetView();
+                    break;
+            }
+        }
+
+        // ============================================================================
+        // VISTA 1: RESUMEN SEMANAL Y DIVISIÓN FINANCIERA
+        // ============================================================================
+
+        function renderDashboardView() {
+            const fin = getWeeklyFinancials();
+            const lowStockItems = state.ingredients.filter(i => i.currentStock <= i.minStock);
+
+            // Porcentajes sobre el ingreso bruto de la semana para la barra visual
+            const rev = fin.totalRevenue > 0 ? fin.totalRevenue : 1;
+            const pctCapReposicion = Math.min(100, (fin.costOfGoodsSold / rev) * 100).toFixed(1);
+            const pctCajaChica = Math.min(100, (fin.pettyCash / rev) * 100).toFixed(1);
+            const pctGanancia = Math.max(0, (100 - Number(pctCapReposicion) - Number(pctCajaChica))).toFixed(1);
+
+            return `
+                <div class="space-y-6">
+                    <!-- Tarjetas Principales (KPIs) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <!-- Ingresos Brutos Semanales -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Ingresos de la Semana</span>
+                                <span class="p-2 bg-slate-100 text-slate-700 rounded-lg">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                </span>
+                            </div>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900">${formatCurrency(fin.totalRevenue)}</div>
+                            <p class="text-xs text-slate-500 mt-1">${fin.totalUnitsSold} productos vendidos en ${state.weeklySales.length} días</p>
+                        </div>
+
+                        <!-- Capital (Reposición + Stock Restante) -->
+                        <div class="bg-white p-5 rounded-2xl border-2 border-blue-100 shadow-xs">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-bold uppercase tracking-wider text-blue-700">Capital Total (Stock + Repos.)</span>
+                                <span class="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                                </span>
+                            </div>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-blue-700">${formatCurrency(fin.totalBusinessCapital)}</div>
+                            <div class="text-xs text-slate-600 mt-1.5 space-y-0.5">
+                                <div class="flex justify-between">
+                                    <span>• Efectivo a reponer:</span>
+                                    <span class="font-semibold">${formatCurrency(fin.costOfGoodsSold)}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>• Stock que quedó:</span>
+                                    <span class="font-semibold text-blue-600">${formatCurrency(fin.remainingStockCapital)}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Caja Chica -->
+                        <div class="bg-white p-5 rounded-2xl border-2 border-amber-100 shadow-xs">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Caja Chica (${state.pettyCashPercent}%)</span>
+                                <span class="p-2 bg-amber-50 text-amber-600 rounded-lg">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                                </span>
+                            </div>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-amber-600">${formatCurrency(fin.pettyCash)}</div>
+                            <p class="text-xs text-slate-500 mt-1">Fondo operativo (gas, hielo, limpieza, imprevistos)</p>
+                        </div>
+
+                        <!-- Ganancia Neta -->
+                        <div class="bg-white p-5 rounded-2xl border-2 border-emerald-200 shadow-xs bg-gradient-to-br from-white to-emerald-50/40">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Ganancia Neta Libre</span>
+                                <span class="p-2 bg-emerald-100 text-emerald-700 rounded-lg">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                                </span>
+                            </div>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-emerald-700">${formatCurrency(fin.netProfit)}</div>
+                            <p class="text-xs text-emerald-700/80 font-medium mt-1">Utilidad limpia después de capital y caja chica</p>
+                        </div>
+                    </div>
+
+                    <!-- Distribución del Efectivo Cobrado en la Semana -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">Distribución del Efectivo en Caja (${formatCurrency(fin.totalRevenue)})</h3>
+                                <p class="text-xs text-slate-500">Cómo debes separar el dinero recolectado en la semana para no descapitalizar el negocio</p>
+                            </div>
+                            <div class="flex items-center gap-2 text-xs">
+                                <label class="text-slate-600 font-medium">Ajustar % Caja Chica:</label>
+                                <input type="number" min="0" max="50" value="${state.pettyCashPercent}" onchange="updatePettyCashPercent(this.value)" class="w-16 border border-slate-300 rounded-lg px-2 py-1 font-bold text-slate-800 text-center">
+                            </div>
+                        </div>
+
+                        <!-- Barra Apilada -->
+                        <div class="w-full h-5 bg-slate-100 rounded-full overflow-hidden flex mb-4">
+                            <div style="width: ${pctCapReposicion}%" class="bg-blue-600 h-full transition-all" title="Capital de Reposición"></div>
+                            <div style="width: ${pctCajaChica}%" class="bg-amber-500 h-full transition-all" title="Caja Chica"></div>
+                            <div style="width: ${pctGanancia}%" class="bg-emerald-500 h-full transition-all" title="Ganancia Neta"></div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                            <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-100">
+                                <div class="flex items-center gap-2 font-bold text-blue-900 mb-1">
+                                    <span class="w-3 h-3 rounded-full bg-blue-600"></span>
+                                    1. Capital de Reposición (${pctCapReposicion}%)
+                                </div>
+                                <div class="text-xl font-extrabold text-blue-700">${formatCurrency(fin.costOfGoodsSold)}</div>
+                                <p class="text-xs text-blue-800/80 mt-1">Dinero intocable para comprar de nuevo los insumos gastados. Sumado al stock que quedó en almacén (<b>${formatCurrency(fin.remainingStockCapital)}</b>), tu capital total es <b>${formatCurrency(fin.totalBusinessCapital)}</b>.</p>
+                            </div>
+
+                            <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-100">
+                                <div class="flex items-center gap-2 font-bold text-amber-900 mb-1">
+                                    <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                                    2. Reserva Caja Chica (${pctCajaChica}%)
+                                </div>
+                                <div class="text-xl font-extrabold text-amber-700">${formatCurrency(fin.pettyCash)}</div>
+                                <p class="text-xs text-amber-900/80 mt-1">Para gastos menores de operación diaria (bolsas, hielo, gas, detergente o emergencias).</p>
+                            </div>
+
+                            <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
+                                <div class="flex items-center gap-2 font-bold text-emerald-900 mb-1">
+                                    <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                                    3. Ganancia Neta (${pctGanancia}%)
+                                </div>
+                                <div class="text-xl font-extrabold text-emerald-700">${formatCurrency(fin.netProfit)}</div>
+                                <p class="text-xs text-emerald-900/80 mt-1">Beneficio limpio de la semana disponible para ahorro, inversión o retiro de socios.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Alertas de Stock Bajo + Historial de Días -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Historial Diario de la Semana -->
+                        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                                <h3 class="font-bold text-slate-900">Desglose de Ingresos por Día</h3>
+                                <button onclick="confirmResetWeek()" class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2.5 py-1 rounded-lg hover:bg-rose-50 transition-colors">
+                                    Cerrar / Reiniciar Semana
+                                </button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                            <th class="py-3 px-4 font-semibold">Día / Fecha</th>
+                                            <th class="py-3 px-4 font-semibold text-right">Ingreso</th>
+                                            <th class="py-3 px-4 font-semibold text-right">Cap. Repos.</th>
+                                            <th class="py-3 px-4 font-semibold text-right">Caja Chica</th>
+                                            <th class="py-3 px-4 font-semibold text-right">Ganancia</th>
+                                            <th class="py-3 px-4 font-semibold text-center">Acción</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100 text-sm">
+                                        ${state.weeklySales.length === 0 ? `
+                                            <tr>
+                                                <td colspan="6" class="py-8 text-center text-slate-400">No hay ventas registradas en esta semana aún.</td>
+                                            </tr>
+                                        ` : state.weeklySales.map(dayRecord => {
+                                            const dRev = dayRecord.items.reduce((acc, i) => acc + (i.qty * i.sellingPrice), 0);
+                                            const dCost = dayRecord.items.reduce((acc, i) => acc + (i.qty * i.unitCost), 0);
+                                            const dGross = Math.max(0, dRev - dCost);
+                                            const dPetty = dGross * (state.pettyCashPercent / 100);
+                                            const dNet = Math.max(0, dGross - dPetty);
+                                            const totalQty = dayRecord.items.reduce((acc, i) => acc + i.qty, 0);
+
+                                            return `
+                                                <tr class="hover:bg-slate-50/80 transition-colors">
+                                                    <td class="py-3 px-4">
+                                                        <div class="font-semibold text-slate-900">${dayRecord.day}</div>
+                                                        <div class="text-xs text-slate-400">${dayRecord.date} • ${totalQty} unds</div>
+                                                    </td>
+                                                    <td class="py-3 px-4 text-right font-bold text-slate-900">${formatCurrency(dRev)}</td>
+                                                    <td class="py-3 px-4 text-right font-medium text-blue-600">${formatCurrency(dCost)}</td>
+                                                    <td class="py-3 px-4 text-right font-medium text-amber-600">${formatCurrency(dPetty)}</td>
+                                                    <td class="py-3 px-4 text-right font-bold text-emerald-600">${formatCurrency(dNet)}</td>
+                                                    <td class="py-3 px-4 text-center">
+                                                        <button onclick="deleteSaleRecord('${dayRecord.id}')" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg transition-colors" title="Eliminar registro">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Alertas de Reposición de Inventario -->
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <h3 class="font-bold text-slate-900">Estado de Mercancía</h3>
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${lowStockItems.length > 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                                        ${lowStockItems.length > 0 ? `${lowStockItems.length} por agotar` : 'Stock óptimo'}
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-500 mb-4">Insumos que están por debajo de su mínimo recomendado:</p>
+
+                                ${lowStockItems.length === 0 ? `
+                                    <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-100 text-center">
+                                        <p class="text-sm font-semibold text-emerald-800">¡Todo el inventario está abastecido!</p>
+                                        <p class="text-xs text-emerald-600 mt-1">Valor actual en almacén: ${formatCurrency(fin.remainingStockCapital)}</p>
+                                    </div>
+                                ` : `
+                                    <div class="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                                        ${lowStockItems.map(item => `
+                                            <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 flex items-center justify-between">
+                                                <div>
+                                                    <div class="text-sm font-semibold text-slate-900">${item.name}</div>
+                                                    <div class="text-xs text-rose-700 font-medium">Quedan: ${item.currentStock} ${item.unit} (Mín: ${item.minStock})</div>
+                                                </div>
+                                                <button onclick="openRestockModal('${item.id}')" class="px-2.5 py-1.5 bg-white border border-rose-300 hover:bg-rose-100 text-rose-700 text-xs font-bold rounded-lg transition-colors">
+                                                    + Reponer
+                                                </button>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                `}
+                            </div>
+
+                            <button onclick="switchTab('stock')" class="mt-4 w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors">
+                                Gestionar Todo el Inventario →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // VISTA 2: STOCK Y MERCANCÍA
+        // ============================================================================
+
+        function renderStockView() {
+            const totalStockValue = getRemainingStockValue();
+
+            return `
+                <div class="space-y-6">
+                    <!-- Barra superior de acciones y resumen de capital en stock -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <div class="p-3 bg-blue-50 text-blue-600 rounded-xl">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Valor Total del Stock Actual (Capital en Almacén)</span>
+                                <div class="text-2xl font-extrabold text-slate-900">${formatCurrency(totalStockValue)}</div>
+                            </div>
+                        </div>
+
+                        <button onclick="openIngredientModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-sm transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                            Agregar Insumo / Mercancía
+                        </button>
+                    </div>
+
+                    <!-- Tabla de Inventario -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                        <th class="py-3.5 px-4 font-semibold">Mercancía / Insumo</th>
+                                        <th class="py-3.5 px-4 font-semibold">Presentación Compra</th>
+                                        <th class="py-3.5 px-4 font-semibold text-right">Costo Unitario</th>
+                                        <th class="py-3.5 px-4 font-semibold text-center">Stock Disponible</th>
+                                        <th class="py-3.5 px-4 font-semibold text-right">Valor en Stock</th>
+                                        <th class="py-3.5 px-4 font-semibold text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-sm">
+                                    ${state.ingredients.map(ing => {
+                                        const unitCost = getIngredientUnitCost(ing);
+                                        const stockVal = ing.currentStock * unitCost;
+                                        const isLow = ing.currentStock <= ing.minStock;
+
+                                        return `
+                                            <tr class="hover:bg-slate-50/80 transition-colors">
+                                                <td class="py-3.5 px-4">
+                                                    <div class="font-bold text-slate-900">${ing.name}</div>
+                                                    <div class="text-xs text-slate-400">Stock mínimo alerta: ${ing.minStock} ${ing.unit}</div>
+                                                </td>
+                                                <td class="py-3.5 px-4 text-slate-600">
+                                                    Paquete de <b>${ing.packageQty} ${ing.unit}</b> a <b>${formatCurrency(ing.packagePrice)}</b>
+                                                </td>
+                                                <td class="py-3.5 px-4 text-right font-semibold text-slate-800">
+                                                    ${formatCurrency(unitCost)} <span class="text-xs font-normal text-slate-400">/ ${ing.unit}</span>
+                                                </td>
+                                                <td class="py-3.5 px-4">
+                                                    <div class="flex items-center justify-center gap-2">
+                                                        <button onclick="adjustStock('${ing.id}', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center transition-colors">-</button>
+                                                        <span class="px-2.5 py-1 rounded-lg font-bold text-xs min-w-[75px] text-center ${isLow ? 'bg-rose-100 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">
+                                                            ${Number(ing.currentStock.toFixed(2))} ${ing.unit}
+                                                        </span>
+                                                        <button onclick="adjustStock('${ing.id}', 1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center transition-colors">+</button>
+                                                    </div>
+                                                </td>
+                                                <td class="py-3.5 px-4 text-right font-bold text-blue-700">
+                                                    ${formatCurrency(stockVal)}
+                                                </td>
+                                                <td class="py-3.5 px-4 text-center">
+                                                    <div class="flex items-center justify-center gap-1.5">
+                                                        <button onclick="openRestockModal('${ing.id}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition-colors" title="Reabastecer compra">
+                                                            + Compra
+                                                        </button>
+                                                        <button onclick="openIngredientModal('${ing.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors" title="Editar">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                                        </button>
+                                                        <button onclick="deleteIngredient('${ing.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors" title="Eliminar">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function adjustStock(id, delta) {
+            const ing = getIngredientById(id);
+            if (!ing) return;
+            ing.currentStock = Math.max(0, Number((ing.currentStock + delta).toFixed(3)));
+            renderCurrentView();
+        }
+
+        function openRestockModal(id) {
+            const ing = getIngredientById(id);
+            if (!ing) return;
+
+            openModal(`
+                <div class="p-6">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <h3 class="text-lg font-bold text-slate-900">Reabastecer Mercancía</h3>
+                        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600">✕</button>
+                    </div>
+                    <form onsubmit="handleRestockSubmit(event, '${ing.id}')" class="space-y-4 mt-4">
+                        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-sm">
+                            <div class="font-bold text-slate-900">${ing.name}</div>
+                            <div class="text-xs text-slate-500 mt-0.5">Stock actual: <b>${ing.currentStock} ${ing.unit}</b> • Presentación: ${ing.packageQty} ${ing.unit} por paquete</div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Cantidad a agregar (${ing.unit})</label>
+                            <input type="number" step="0.01" min="0.01" id="restock-qty" value="${ing.packageQty}" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-amber-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nuevo Precio del Paquete (${state.currency}) - Opcional</label>
+                            <input type="number" step="0.01" min="0.01" id="restock-price" value="${ing.packagePrice}" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-amber-500">
+                            <p class="text-xs text-slate-400 mt-1">Si el proveedor subió el precio, actualiza aquí y se recalculará el menú automáticamente.</p>
+                        </div>
+
+                        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
+                            <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Sumar al Inventario</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        }
+
+        function handleRestockSubmit(e, id) {
+            e.preventDefault();
+            const ing = getIngredientById(id);
+            const qty = parseFloat(document.getElementById('restock-qty').value);
+            const newPrice = parseFloat(document.getElementById('restock-price').value);
+
+            if (ing && qty > 0) {
+                ing.currentStock = Number((ing.currentStock + qty).toFixed(3));
+                if (newPrice > 0) ing.packagePrice = newPrice;
+                closeModal();
+                showToast(`Se agregaron +${qty} ${ing.unit} de ${ing.name}`, 'success');
+                renderCurrentView();
+            }
+        }
+
+        function openIngredientModal(id = null) {
+            const ing = id ? getIngredientById(id) : null;
+            openModal(`
+                <div class="p-6">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <h3 class="text-lg font-bold text-slate-900">${ing ? 'Editar Mercancía' : 'Nueva Mercancía / Insumo'}</h3>
+                        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600">✕</button>
+                    </div>
+                    <form onsubmit="handleIngredientSubmit(event, '${id || ''}')" class="space-y-4 mt-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nombre del Insumo</label>
+                            <input type="text" id="ing-name" value="${ing ? ing.name : ''}" placeholder="Ej. Pan de Hamburguesa" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-500">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Unidad de Medida</label>
+                                <select id="ing-unit" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-amber-500">
+                                    <option value="und" ${ing?.unit === 'und' ? 'selected' : ''}>Unidad (und)</option>
+                                    <option value="kg" ${ing?.unit === 'kg' ? 'selected' : ''}>Kilogramo (kg)</option>
+                                    <option value="lt" ${ing?.unit === 'lt' ? 'selected' : ''}>Litro (lt)</option>
+                                    <option value="lonja" ${ing?.unit === 'lonja' ? 'selected' : ''}>Lonja / Rebanada</option>
+                                    <option value="porción" ${ing?.unit === 'porción' ? 'selected' : ''}>Porción</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Cant. por Paquete Compra</label>
+                                <input type="number" step="0.01" min="0.01" id="ing-pkg-qty" value="${ing ? ing.packageQty : 1}" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-500">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Precio Paquete (${state.currency})</label>
+                                <input type="number" step="0.01" min="0.01" id="ing-pkg-price" value="${ing ? ing.packagePrice : ''}" placeholder="0.00" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Stock Actual</label>
+                                <input type="number" step="0.01" min="0" id="ing-stock" value="${ing ? ing.currentStock : 0}" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Alerta Mínimo</label>
+                                <input type="number" step="0.01" min="0" id="ing-min" value="${ing ? ing.minStock : 5}" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-500">
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
+                            <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-sm">Guardar Mercancía</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        }
+
+        function handleIngredientSubmit(e, id) {
+            e.preventDefault();
+            const name = document.getElementById('ing-name').value.trim();
+            const unit = document.getElementById('ing-unit').value;
+            const packageQty = parseFloat(document.getElementById('ing-pkg-qty').value);
+            const packagePrice = parseFloat(document.getElementById('ing-pkg-price').value);
+            const currentStock = parseFloat(document.getElementById('ing-stock').value);
+            const minStock = parseFloat(document.getElementById('ing-min').value);
+
+            if (id) {
+                const existing = getIngredientById(id);
+                if (existing) {
+                    Object.assign(existing, { name, unit, packageQty, packagePrice, currentStock, minStock });
+                    showToast('Mercancía actualizada correctamente', 'success');
+                }
+            } else {
+                state.ingredients.push({
+                    id: 'ing-' + Date.now(),
+                    name, unit, packageQty, packagePrice, currentStock, minStock
+                });
+                showToast('Nuevo insumo agregado al inventario', 'success');
+            }
+
+            closeModal();
+            renderCurrentView();
+        }
+
+        function deleteIngredient(id) {
+            // Verificar si está usado en alguna receta del menú
+            const usedIn = state.menuItems.filter(m => m.recipe.some(r => r.ingredientId === id));
+            if (usedIn.length > 0) {
+                showToast(`No se puede eliminar: se usa en ${usedIn[0].name}`, 'error');
+                return;
+            }
+            state.ingredients = state.ingredients.filter(i => i.id !== id);
+            showToast('Insumo eliminado del inventario', 'info');
+            renderCurrentView();
+        }
+
+        // ============================================================================
+        // VISTA 3: MENÚ Y ESCANDALLO (30% MARGEN DE GANANCIA)
+        // ============================================================================
+
+        function renderMenuView() {
+            return `
+                <div class="space-y-6">
+                    <!-- Banner explicativo de la fórmula de rentabilidad -->
+                    <div class="bg-slate-900 text-white p-5 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-4">
+                        <div class="space-y-1 max-w-2xl">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-md bg-amber-500 text-slate-950 text-xs font-extrabold">MARGEN 30% ACTIVO</span>
+                                <h3 class="font-bold text-base">Cálculo Automático de Precios de Venta</h3>
+                            </div>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Al seleccionar los materiales de cada plato, el sistema suma su costo unitario exacto y aplica la fórmula financiera <b>Precio Venta = Costo Unitario ÷ (1 - 0.30)</b>, garantizando que el <b>30%</b> del precio final sea utilidad bruta real.
+                            </p>
+                        </div>
+
+                        <button onclick="openMenuModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                            Crear Producto del Menú
+                        </button>
+                    </div>
+
+                    <!-- Cuadrícula de Productos del Menú -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        ${state.menuItems.map(item => {
+                            const metrics = getMenuItemMetrics(item);
+                            return `
+                                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col justify-between">
+                                    <div>
+                                        <div class="p-5 border-b border-slate-100 flex items-start justify-between gap-3">
+                                            <div>
+                                                <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${item.category}</span>
+                                                <h4 class="text-lg font-extrabold text-slate-900 mt-1.5">${item.name}</h4>
+                                            </div>
+                                            <div class="flex items-center gap-1">
+                                                <button onclick="openMenuModal('${item.id}')" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors" title="Editar receta">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                                </button>
+                                                <button onclick="deleteMenuItem('${item.id}')" class="p-2 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors" title="Eliminar producto">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- Lista de Materiales / Insumos utilizados -->
+                                        <div class="p-5">
+                                            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Materiales / Insumos Utilizados:</div>
+                                            <ul class="space-y-1.5 text-sm">
+                                                ${metrics.breakdown.map(b => `
+                                                    <li class="flex items-center justify-between text-slate-600">
+                                                        <span>• ${b.qty} ${b.unit} — <span class="text-slate-800 font-medium">${b.name}</span></span>
+                                                        <span class="font-mono text-xs text-slate-500">${formatCurrency(b.subtotal)}</span>
+                                                    </li>
+                                                `).join('')}
+                                            </ul>
+                                        </div>
+                                    </div>
+
+                                    <!-- Pie de Tarjeta con Valor Unitario y Precio de Venta (30% Margen) -->
+                                    <div class="bg-slate-50 px-5 py-4 border-t border-slate-200 grid grid-cols-3 gap-2 items-center">
+                                        <div>
+                                            <span class="block text-[11px] font-semibold text-slate-500 uppercase">Valor Unitario</span>
+                                            <span class="text-base font-bold text-slate-800">${formatCurrency(metrics.unitCost)}</span>
+                                        </div>
+                                        <div class="text-center border-x border-slate-200 px-2">
+                                            <span class="block text-[11px] font-semibold text-emerald-700 uppercase">Ganancia (30%)</span>
+                                            <span class="text-base font-bold text-emerald-600">+${formatCurrency(metrics.profitPerUnit)}</span>
+                                        </div>
+                                        <div class="text-right">
+                                            <span class="block text-[11px] font-bold text-amber-700 uppercase">Vender en</span>
+                                            <span class="text-xl font-extrabold text-slate-900 bg-amber-300/60 px-2 py-0.5 rounded-lg">${formatCurrency(metrics.sellingPrice)}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Estado temporal para el constructor de recetas del modal
+        let tempRecipe = [];
+
+        function openMenuModal(id = null) {
+            const item = id ? getMenuItemById(id) : null;
+            tempRecipe = item ? JSON.parse(JSON.stringify(item.recipe)) : [{ ingredientId: state.ingredients[0]?.id || '', qty: 1 }];
+
+            openModal(`
+                <div class="p-6">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <h3 class="text-lg font-bold text-slate-900">${item ? 'Editar Producto del Menú' : 'Nuevo Producto en Menú'}</h3>
+                        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600">✕</button>
+                    </div>
+
+                    <form onsubmit="handleMenuSubmit(event, '${id || ''}')" class="space-y-4 mt-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nombre del Producto</label>
+                                <input type="text" id="menu-name" value="${item ? item.name : ''}" placeholder="Ej. Hamburguesa Doble Carne" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Categoría</label>
+                                <select id="menu-category" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-amber-500">
+                                    <option value="Hamburguesas" ${item?.category === 'Hamburguesas' ? 'selected' : ''}>Hamburguesas</option>
+                                    <option value="Perros Calientes" ${item?.category === 'Perros Calientes' ? 'selected' : ''}>Perros Calientes</option>
+                                    <option value="Acompañantes" ${item?.category === 'Acompañantes' ? 'selected' : ''}>Acompañantes</option>
+                                    <option value="Combos" ${item?.category === 'Combos' ? 'selected' : ''}>Combos</option>
+                                    <option value="Bebidas" ${item?.category === 'Bebidas' ? 'selected' : ''}>Bebidas</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Constructor Dinámico de Materiales -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="text-xs font-bold uppercase text-slate-600">Materiales / Insumos Utilizados</label>
+                                <button type="button" onclick="addRecipeRow()" class="text-xs font-bold text-amber-700 bg-amber-100 hover:bg-amber-200 px-2.5 py-1 rounded-lg transition-colors">
+                                    + Agregar Material
+                                </button>
+                            </div>
+                            <div id="recipe-rows-container" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                                <!-- Se renderiza dinámicamente -->
+                            </div>
+                        </div>
+
+                        <!-- Vista Previa en Vivo de Costo Unitario y Precio al 30% -->
+                        <div id="live-cost-preview" class="p-4 rounded-xl bg-slate-900 text-white grid grid-cols-3 gap-2 text-center">
+                            <!-- Se actualiza en tiempo real -->
+                        </div>
+
+                        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
+                            <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-sm">Guardar en Menú</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+
+            renderRecipeRows();
+        }
+
+        function renderRecipeRows() {
+            const container = document.getElementById('recipe-rows-container');
+            if (!container) return;
+
+            container.innerHTML = tempRecipe.map((row, idx) => {
+                const selectedIng = getIngredientById(row.ingredientId);
+                return `
+                    <div class="flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                        <select onchange="updateRecipeRow(${idx}, 'ingredientId', this.value)" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-medium">
+                            ${state.ingredients.map(ing => `
+                                <option value="${ing.id}" ${ing.id === row.ingredientId ? 'selected' : ''}>
+                                    ${ing.name} (${formatCurrency(getIngredientUnitCost(ing))}/${ing.unit})
+                                </option>
+                            `).join('')}
+                        </select>
+                        <div class="flex items-center gap-1">
+                            <input type="number" step="0.01" min="0.01" value="${row.qty}" oninput="updateRecipeRow(${idx}, 'qty', this.value)" class="w-20 border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold text-right">
+                            <span class="text-xs text-slate-500 w-10">${selectedIng ? selectedIng.unit : ''}</span>
+                        </div>
+                        <button type="button" onclick="removeRecipeRow(${idx})" class="p-1.5 text-slate-400 hover:text-rose-600">✕</button>
+                    </div>
+                `;
+            }).join('');
+
+            updateLiveCostPreview();
+        }
+
+        function addRecipeRow() {
+            if (state.ingredients.length === 0) return;
+            tempRecipe.push({ ingredientId: state.ingredients[0].id, qty: 1 });
+            renderRecipeRows();
+        }
+
+        function removeRecipeRow(idx) {
+            if (tempRecipe.length <= 1) {
+                showToast('El producto debe tener al menos 1 material', 'warning');
+                return;
+            }
+            tempRecipe.splice(idx, 1);
+            renderRecipeRows();
+        }
+
+        function updateRecipeRow(idx, field, val) {
+            if (field === 'qty') {
+                tempRecipe[idx].qty = Math.max(0, parseFloat(val) || 0);
+            } else {
+                tempRecipe[idx][field] = val;
+                renderRecipeRows(); // Re-render para actualizar la unidad de medida al lado
+                return;
+            }
+            updateLiveCostPreview();
+        }
+
+        function updateLiveCostPreview() {
+            const preview = document.getElementById('live-cost-preview');
+            if (!preview) return;
+
+            const metrics = getMenuItemMetrics({ recipe: tempRecipe });
+            preview.innerHTML = `
+                <div>
+                    <span class="block text-[10px] uppercase text-slate-400">Valor Unitario (Costo)</span>
+                    <span class="text-base font-bold text-white">${formatCurrency(metrics.unitCost)}</span>
+                </div>
+                <div class="border-x border-slate-700">
+                    <span class="block text-[10px] uppercase text-emerald-400">Utilidad (30%)</span>
+                    <span class="text-base font-bold text-emerald-400">+${formatCurrency(metrics.profitPerUnit)}</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] uppercase text-amber-400">Precio Venta Sugerido</span>
+                    <span class="text-lg font-extrabold text-amber-400">${formatCurrency(metrics.sellingPrice)}</span>
+                </div>
+            `;
+        }
+
+        function handleMenuSubmit(e, id) {
+            e.preventDefault();
+            const name = document.getElementById('menu-name').value.trim();
+            const category = document.getElementById('menu-category').value;
+            const validRecipe = tempRecipe.filter(r => r.ingredientId && r.qty > 0);
+
+            if (validRecipe.length === 0) {
+                showToast('Agrega al menos un material con cantidad mayor a 0', 'error');
+                return;
+            }
+
+            if (id) {
+                const existing = getMenuItemById(id);
+                if (existing) {
+                    existing.name = name;
+                    existing.category = category;
+                    existing.recipe = validRecipe;
+                    showToast('Producto actualizado y precio recalculado', 'success');
+                }
+            } else {
+                state.menuItems.push({
+                    id: 'prod-' + Date.now(),
+                    name,
+                    category,
+                    recipe: validRecipe
+                });
+                showToast('Producto agregado al menú con margen del 30%', 'success');
+            }
+
+            closeModal();
+            renderCurrentView();
+        }
+
+        function deleteMenuItem(id) {
+            state.menuItems = state.menuItems.filter(m => m.id !== id);
+            showToast('Producto eliminado del menú', 'info');
+            renderCurrentView();
+        }
+
+        // ============================================================================
+        // VISTA 4: REGISTRO DIARIO DE VENTAS (TRANSCRIPCIÓN DE HOJA TACHADA)
+        // ============================================================================
+
+        let draftDailyQuantities = {};
+
+        function renderSalesRegistrationView() {
+            // Inicializar cantidades en 0 si no existen
+            state.menuItems.forEach(m => {
+                if (draftDailyQuantities[m.id] === undefined) {
+                    draftDailyQuantities[m.id] = 0;
+                }
+            });
+
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            return `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Formulario de Transcripción de Conteo -->
+                    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                        <div class="p-5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h3 class="font-bold text-slate-900">Transcribir Conteo de la Hoja Impresa</h3>
+                                <p class="text-xs text-slate-500">Ingresa la cantidad total tachada por cada producto al cierre del día</p>
+                            </div>
+                            <button type="button" onclick="resetDraftQuantities()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg bg-white border border-slate-200">
+                                Limpiar Contadores
+                            </button>
+                        </div>
+
+                        <div class="p-5 space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Día de la Semana</label>
+                                    <select id="sale-day" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold bg-white focus:outline-none focus:border-amber-500">
+                                        <option value="Lunes">Lunes</option>
+                                        <option value="Martes">Martes</option>
+                                        <option value="Miércoles">Miércoles</option>
+                                        <option value="Jueves" selected>Jueves</option>
+                                        <option value="Viernes">Viernes</option>
+                                        <option value="Sábado">Sábado</option>
+                                        <option value="Domingo">Domingo</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Fecha</label>
+                                    <input type="date" id="sale-date" value="${todayStr}" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-amber-500">
+                                </div>
+                            </div>
+
+                            <!-- Lista de Productos del Menú para ingresar vendidos -->
+                            <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+                                ${state.menuItems.map(item => {
+                                    const metrics = getMenuItemMetrics(item);
+                                    const qty = draftDailyQuantities[item.id] || 0;
+                                    return `
+                                        <div class="p-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 bg-white hover:bg-slate-50/70">
+                                            <div class="min-w-0 flex-1">
+                                                <div class="font-bold text-sm text-slate-900 truncate">${item.name}</div>
+                                                <div class="text-xs text-slate-500">Precio Venta: <b class="text-slate-800">${formatCurrency(metrics.sellingPrice)}</b> • Costo: ${formatCurrency(metrics.unitCost)}</div>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <button type="button" onclick="changeDraftQty('${item.id}', -1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-lg flex items-center justify-center transition-colors">-</button>
+                                                <input type="number" min="0" value="${qty}" oninput="setDraftQty('${item.id}', this.value)" class="w-16 h-9 border border-slate-300 rounded-xl text-center font-extrabold text-slate-900 focus:outline-none focus:border-amber-500">
+                                                <button type="button" onclick="changeDraftQty('${item.id}', 1)" class="w-9 h-9 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-lg flex items-center justify-center transition-colors">+</button>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+
+                            <div class="flex items-center justify-between pt-2">
+                                <label class="inline-flex items-center gap-2.5 cursor-pointer">
+                                    <input type="checkbox" id="auto-deduct-stock" checked class="w-4 h-4 rounded text-amber-500 focus:ring-amber-500">
+                                    <span class="text-xs sm:text-sm font-medium text-slate-700">Descontar automáticamente los materiales usados del Stock</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Resumen en Vivo de la Jornada antes de Guardar -->
+                    <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-lg flex flex-col justify-between">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Previsualización Cierre del Día</span>
+                            <h3 class="text-xl font-extrabold mt-1 mb-5">División Automática</h3>
+
+                            <div id="daily-draft-summary" class="space-y-4">
+                                ${buildDailyDraftSummaryHTML()}
+                            </div>
+                        </div>
+
+                        <button onclick="saveDailySales()" class="mt-6 w-full py-3.5 px-5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 transition-all">
+                            Guardar Jornada en la Semana
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function buildDailyDraftSummaryHTML() {
+            let dayRevenue = 0;
+            let dayCost = 0;
+            let totalItems = 0;
+
+            state.menuItems.forEach(item => {
+                const qty = draftDailyQuantities[item.id] || 0;
+                if (qty > 0) {
+                    const metrics = getMenuItemMetrics(item);
+                    dayRevenue += qty * metrics.sellingPrice;
+                    dayCost += qty * metrics.unitCost;
+                    totalItems += qty;
+                }
+            });
+
+            const grossProfit = Math.max(0, dayRevenue - dayCost);
+            const pettyCash = grossProfit * (state.pettyCashPercent / 100);
+            const netProfit = Math.max(0, grossProfit - pettyCash);
+
+            return `
+                <div class="p-4 rounded-xl bg-slate-800/90 border border-slate-700">
+                    <div class="text-xs text-slate-400">Total Recaudado Hoy (${totalItems} productos)</div>
+                    <div class="text-3xl font-extrabold text-white mt-0.5">${formatCurrency(dayRevenue)}</div>
+                </div>
+
+                <div class="space-y-2.5 text-sm">
+                    <div class="flex justify-between items-center p-3 rounded-xl bg-blue-950/60 border border-blue-800/60">
+                        <span class="text-blue-200 font-medium">Capital Reposición:</span>
+                        <span class="font-bold text-blue-300">${formatCurrency(dayCost)}</span>
+                    </div>
+                    <div class="flex justify-between items-center p-3 rounded-xl bg-amber-950/50 border border-amber-800/50">
+                        <span class="text-amber-200 font-medium">Caja Chica (${state.pettyCashPercent}%):</span>
+                        <span class="font-bold text-amber-300">${formatCurrency(pettyCash)}</span>
+                    </div>
+                    <div class="flex justify-between items-center p-3 rounded-xl bg-emerald-950/60 border border-emerald-700/60">
+                        <span class="text-emerald-200 font-semibold">Ganancia Neta Hoy:</span>
+                        <span class="font-extrabold text-emerald-400 text-base">${formatCurrency(netProfit)}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function changeDraftQty(id, delta) {
+            const current = draftDailyQuantities[id] || 0;
+            draftDailyQuantities[id] = Math.max(0, current + delta);
+            renderCurrentView();
+        }
+
+        function setDraftQty(id, val) {
+            draftDailyQuantities[id] = Math.max(0, parseInt(val) || 0);
+            const summaryBox = document.getElementById('daily-draft-summary');
+            if (summaryBox) summaryBox.innerHTML = buildDailyDraftSummaryHTML();
+        }
+
+        function resetDraftQuantities() {
+            draftDailyQuantities = {};
+            renderCurrentView();
+        }
+
+        function saveDailySales() {
+            const day = document.getElementById('sale-day').value;
+            const date = document.getElementById('sale-date').value;
+            const autoDeduct = document.getElementById('auto-deduct-stock').checked;
+
+            const soldItems = [];
+            state.menuItems.forEach(item => {
+                const qty = draftDailyQuantities[item.id] || 0;
+                if (qty > 0) {
+                    const metrics = getMenuItemMetrics(item);
+                    soldItems.push({
+                        menuItemId: item.id,
+                        qty,
+                        unitCost: metrics.unitCost,
+                        sellingPrice: metrics.sellingPrice
+                    });
+
+                    // Descontar insumos del stock si está marcada la opción
+                    if (autoDeduct) {
+                        item.recipe.forEach(r => {
+                            const ing = getIngredientById(r.ingredientId);
+                            if (ing) {
+                                ing.currentStock = Math.max(0, Number((ing.currentStock - (r.qty * qty)).toFixed(3)));
+                            }
+                        });
+                    }
+                }
+            });
+
+            if (soldItems.length === 0) {
+                showToast('Ingresa al menos 1 producto vendido para registrar el día', 'warning');
+                return;
+            }
+
+            state.weeklySales.push({
+                id: 'sale-' + Date.now(),
+                day,
+                date,
+                notes: 'Registro desde hoja diaria',
+                items: soldItems
+            });
+
+            draftDailyQuantities = {};
+            showToast(`Ventas del ${day} registradas${autoDeduct ? ' y stock actualizado' : ''}`, 'success');
+            switchTab('dashboard');
+        }
+
+        function deleteSaleRecord(id) {
+            state.weeklySales = state.weeklySales.filter(s => s.id !== id);
+            showToast('Registro de venta eliminado', 'info');
+            renderCurrentView();
+        }
+
+        function confirmResetWeek() {
+            openModal(`
+                <div class="p-6">
+                    <h3 class="text-lg font-bold text-slate-900">¿Cerrar y reiniciar los ingresos de la semana?</h3>
+                    <p class="text-sm text-slate-600 mt-2">Esto limpiará el historial de ventas diarias para iniciar una nueva semana contable. Tu inventario (stock) y tus productos del menú se mantendrán intactos.</p>
+                    <div class="flex justify-end gap-2 mt-6">
+                        <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
+                        <button onclick="executeResetWeek()" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white">Sí, Iniciar Nueva Semana</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function executeResetWeek() {
+            state.weeklySales = [];
+            closeModal();
+            showToast('Nueva semana contable iniciada', 'success');
+            renderCurrentView();
+        }
+
+        // ============================================================================
+        // VISTA 5: HOJA IMPRIMIBLE PARA TACHAR A MANO EN EL PUNTO DE VENTA
+        // ============================================================================
+
+        function renderPrintableSheetView() {
+            // Genera 25 casillas agrupadas de 5 en 5 para tachar rápidamente a mano durante las horas pico
+            const tallyBoxesHTML = Array.from({ length: 5 }).map(() => `
+                <div class="inline-flex items-center gap-1 mr-2.5">
+                    <span class="w-4 h-4 border border-slate-500 inline-block rounded-[2px]"></span>
+                    <span class="w-4 h-4 border border-slate-500 inline-block rounded-[2px]"></span>
+                    <span class="w-4 h-4 border border-slate-500 inline-block rounded-[2px]"></span>
+                    <span class="w-4 h-4 border border-slate-500 inline-block rounded-[2px]"></span>
+                    <span class="w-4 h-4 border border-slate-800 bg-slate-100 inline-block rounded-[2px]"></span>
+                </div>
+            `).join('');
+
+            return `
+                <div class="space-y-5">
+                    <!-- Barra de control (se oculta al imprimir) -->
+                    <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4 no-print">
+                        <div class="flex items-center gap-3">
+                            <div class="p-2.5 bg-amber-500 text-slate-950 rounded-xl">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-sm sm:text-base">Plantilla Lista para Imprimir</h3>
+                                <p class="text-xs text-slate-600">Se actualiza automáticamente con todos los productos activos en tu Menú y sus precios actuales.</p>
+                            </div>
+                        </div>
+
+                        <button onclick="window.print()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                            Imprimir Hoja Ahora
+                        </button>
+                    </div>
+
+                    <!-- Área Imprimible (Diseño optimizado para papel Carta / A4 en blanco y negro) -->
+                    <div id="printable-area" class="bg-white p-6 sm:p-10 rounded-2xl border border-slate-300 shadow-sm max-w-4xl mx-auto text-slate-950">
+                        <!-- Encabezado de la Hoja Física -->
+                        <div class="border-b-2 border-slate-900 pb-4 mb-5 flex flex-wrap justify-between items-end gap-4">
+                            <div>
+                                <h1 class="text-2xl font-black uppercase tracking-tight">${state.businessName}</h1>
+                                <p class="text-xs font-semibold uppercase tracking-widest text-slate-600 mt-0.5">Hoja de Control y Conteo Manual de Ventas Diarias</p>
+                            </div>
+                            <div class="text-right text-xs space-y-1.5">
+                                <div>Fecha: <span class="inline-block w-32 border-b border-slate-800"></span></div>
+                                <div>Día: <span class="inline-block w-32 border-b border-slate-800"></span></div>
+                                <div>Responsable: <span class="inline-block w-32 border-b border-slate-800"></span></div>
+                            </div>
+                        </div>
+
+                        <p class="text-xs text-slate-600 mb-3 italic">
+                            Instrucciones: Tacha una casilla (<b>[✓]</b>) por cada unidad vendida durante el turno. Al finalizar la jornada, suma las casillas tachadas en la columna <b>Total</b> para registrarlas en el sistema.
+                        </p>
+
+                        <!-- Tabla de Conteo Manual -->
+                        <table class="w-full border-collapse border border-slate-800 text-sm">
+                            <thead>
+                                <tr class="bg-slate-100 border-b-2 border-slate-800">
+                                    <th class="border border-slate-800 py-2 px-3 text-left font-bold w-1/3">Producto del Menú</th>
+                                    <th class="border border-slate-800 py-2 px-2 text-right font-bold w-20">Precio</th>
+                                    <th class="border border-slate-800 py-2 px-3 text-left font-bold">Casillas de Conteo (Bloques de 5 unds)</th>
+                                    <th class="border border-slate-800 py-2 px-2 text-center font-bold w-20">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${state.menuItems.map(item => {
+                                    const metrics = getMenuItemMetrics(item);
+                                    return `
+                                        <tr class="border-b border-slate-800">
+                                            <td class="border border-slate-800 py-2.5 px-3">
+                                                <div class="font-bold text-slate-900 leading-tight">${item.name}</div>
+                                                <div class="text-[10px] text-slate-500 uppercase">${item.category}</div>
+                                            </td>
+                                            <td class="border border-slate-800 py-2.5 px-2 text-right font-bold">
+                                                ${formatCurrency(metrics.sellingPrice)}
+                                            </td>
+                                            <td class="border border-slate-800 py-2.5 px-3">
+                                                <div class="flex flex-wrap gap-y-1.5 items-center">
+                                                    ${tallyBoxesHTML}
+                                                </div>
+                                            </td>
+                                            <td class="border border-slate-800 py-2.5 px-2 text-center bg-slate-50/60"></td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+
+                        <!-- Pie de Hoja para Notas de Caja Chica o Merma -->
+                        <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                            <div class="border border-slate-800 p-3 rounded-lg h-24">
+                                <span class="font-bold uppercase block mb-1">Gastos Menores / Caja Chica del Día:</span>
+                            </div>
+                            <div class="border border-slate-800 p-3 rounded-lg h-24 flex flex-col justify-between">
+                                <span class="font-bold uppercase block">Observaciones / Cortesías / Merma:</span>
+                                <div class="border-t border-slate-400 pt-1 text-right text-[10px] text-slate-500">Firma Cierre de Caja</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Inicialización de la aplicación al cargar el DOM
+        window.addEventListener('DOMContentLoaded', () => {
+            renderCurrentView();
+        });
+    </script>
+</body>
+</html>
